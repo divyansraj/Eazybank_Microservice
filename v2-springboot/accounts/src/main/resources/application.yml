@@ -1,0 +1,59 @@
+server:
+  port: ${SERVER_PORT:8080}
+spring:
+  application:
+    name: "accounts"
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE}
+  config:
+    import: "optional:configserver:http://${CONFIG_SERVER_HOST}:8071/"
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+    function:
+      definition: updateCommunication
+    stream:
+      bindings:
+        updateCommunication-in-0:
+          destination: communication-sent
+          group: accounts
+        sendCommunication-out-0:
+          destination: send-communication #bind the output destination to an exchange available in thr rabbitmq
+      kafka:
+        binder:
+          brokers:
+            - localhost:9092
+#  rabbitmq:
+#    host: rabbit #for using in local use localhost
+#    port: 5672
+#    username: "guest"
+#    password: "guest"
+#    connection-timeout: 10s
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 10
+        permittedNumberOfCallsInHalfOpenState: 2
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10000
+  retry:
+    configs:
+      default:
+        maxAttempts: 3
+        waitDuration: 500
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+        ignoreExceptions:
+          - java.lang.NullPointerException
+        retryExceptions:
+          - java.util.concurrent.TimeoutException
+  ratelimiter:
+    configs:
+      default:
+        timeoutDuration: 1000
+        limitRefreshPeriod: 5000
+        limitForPeriod: 10
+

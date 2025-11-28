@@ -1,0 +1,25 @@
+server:
+  port: 9010
+spring:
+  application:
+    name: message
+  cloud:
+    function:
+      definition: email|sms
+    stream:
+      bindings:
+        emailsms-in-0:
+          destination: send-communication #like a topic or a queue name
+          group: message #like a consumer group in kafka
+        emailsms-out-0:
+          destination: communication-sent #like a topic or a queue name
+      kafka:
+        binder:
+          brokers:
+            - localhost:9092
+#  rabbitmq:
+#    host: rabbit #for using in local use localhost
+#    port: 5672
+#    username: "guest"
+#    password: "guest"
+#    connection-timeout: 10s
